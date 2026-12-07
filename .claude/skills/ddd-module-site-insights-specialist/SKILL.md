@@ -67,7 +67,8 @@ Raise `revision` when the account behind the entry changes: older cache entries 
 `schemaVersion`), `budgets.php` (share of Google's quotas, `rowsPerCall` 2,500, `maxRowsPerCall` 10,000,
 `sortFetchCeiling` 5,000, timeouts, retention, comparison limits, `counterpart` limits (`keysPerChunk` 100,
 `maxChunks` 5, `regexMaxLength` 4,000), `maxPageGroups` 20, `overviewListSize` 25, `detailListSize` 50,
-`exportRetries` 2, `exportRetryBackoffMilliseconds` 1,000, `callsPerOperation`), `opportunities.php` (thresholds of the rules per 28 days; a site overrides single settings, see Opportunities).
+`exportRetries` 2, `exportRetryBackoffMilliseconds` 1,000, `callsPerOperation`, `counterCacheGroup` null — see Call
+counters), `opportunities.php` (thresholds of the rules per 28 days; a site overrides single settings, see Opportunities).
 
 Code reads configuration only through `SiteInsightsConfigService`, which returns value objects:
 `getSiteEntries(): SiteInsightsSiteEntries`, `getCredentialsConfig(): SiteInsightsCredentialsConfig` (entries by name,
@@ -303,20 +304,38 @@ incomplete: the batch is asked again part by part), `outsideRetention`.
 
 ## Call counters: shared or per pod
 
-`check-access` reports `budgetCountersShared` with `detailCode` `shared` (Redis, state `ok`) or `perPod` (APCu,
-state `warning`). The counters use Core's cache
-group `REDIS_SENTINEL`: they are shared across pods only when the application configures that group, i.e.
-`CACHE_REDIS_SENTINEL_CACHE_GROUP=redisSentinel` (with `CACHE_REDIS_SENTINEL_SENTINELS`, `…_PASSWORD`, `…_NAMESPACE`)
-or `CACHE_REDIS_SENTINEL_CACHE_GROUP=redis` (with `CACHE_REDIS_SENTINEL_HOST`, `…_PORT`, `…_PASSWORD`, `…_DATABASE`).
-Without it Core falls back to APCu: every pod counts on its own, so N pods may use up to N times a quota. Configure it
-before production; Argus's `CACHELEVEL_DB` entries use the same group.
+`check-access` reports `budgetCountersShared` with `detailCode` `shared` (Redis, state `ok`), `perPod` (APCu, state
+`warning`) or `notCounted` (state `warning`). The cache group of the counters (`SiteInsightsProviderBudgetsService`):
+
+1. `budgets.counterCacheGroup` (a setting, read by `SiteInsightsConfigService::getCounterCacheGroupSetting()`: with
+   Core 3.60 or later key by key through Core's settings reader — an application file that leaves the key out keeps
+   the default null, a stage file `config/app/@stages/<APP_STAGE>/SiteInsights/budgets.php` may set it per stage;
+   with an older Core from the `budgets.php` that won) when it names a configured group (or `apc`); a named group
+   without configuration is logged once per process and skipped;
+2. else `redisSentinel`, when the application configures that group;
+3. else `redis`, when configured;
+4. else APCu (`apc`): every pod counts on its own, so N pods may use up to N times a quota.
+
+A group counts as configured when Core's `Cache::getCacheConfig($group)` is not empty (`Common.Cache.groups.<group>`
+or the `CACHE_<GROUP>_*` variables); `Cache::instance()` alone cannot tell, it gives an unconfigured group APCu.
+Configure a shared group before production; Argus's `CACHELEVEL_DB` entries use the `redisSentinel` group.
+
+**Where no cache can count** — the choice is APCu and APCu is off (`apc.enable_cli=0`: console commands and Messenger
+workers), or the backend refuses counters (an exception from `increment()`, e.g. `BadMethodCallException` of a
+PhpFiles group, Redis unreachable) — calls are **allowed** uncounted, `budgetCountersShared` says `notCounted`, and a
+warning goes to the issues log once per process. Counters already incremented in that step are given back. Allowed,
+not refused, on purpose: the budgets are the module's own share of Google's quota (default half), Google still
+enforces its quota and answers `quotaExceeded` (retryable), and `callsPerOperation` caps every operation without a
+cache; refusing would stop every console run and worker of a host without a shared cache. Give such processes a
+shared group (`counterCacheGroup` or `redisSentinel` / `redis`) to count them.
 
 ## Token cache and APCu on the console
 
 The token is cached in the APC group only when `apcu_enabled()` is true (per pod, lifetime `expires_in` − 300 s);
 never in Redis or an entity. On the CLI without `apc.enable_cli=1` APCu is off: the token lives in the process only,
-so every console run exchanges once — harmless, and never an error. Budget counters use the Redis Sentinel group
-(`shared`), else APCu (`perPod`), else are not counted (`notCounted`); `check-access` reports which.
+so every console run exchanges once — harmless, and never an error. Budget counters use `budgets.counterCacheGroup`,
+`redisSentinel` or `redis` (`shared`), else APCu (`perPod`), else are not counted (`notCounted`, calls allowed, one
+warning per process); `check-access` reports which.
 
 ## Troubleshooting
 
@@ -328,4 +347,5 @@ so every console run exchanges once — harmless, and never an error. Budget cou
 | `apiNotEnabled` | enable the Search Console API in the service account's project |
 | commands answer 403 | the CLI account does not pass the access policy |
 | inspections answer `budgetRefused` | the day's share (`inspectionsPerDayPerSite × inspectionShare`, Pacific Time day) or the minute's share is used up; cached URLs still answer |
+| budgets not counted in workers or console runs (`notCounted`, warning "APCu is off in this process") | no shared group configured: set `budgets.counterCacheGroup` or configure `redisSentinel` / `redis` |
 | `inspect` exits 2 | more URLs than `budgets.maxInspectionUrls`, no URL, or a malformed `--languageCode`; nothing was sent |

@@ -156,7 +156,7 @@ class SiteInsightsAccessCheckService extends Service
             match ($counterScope) {
                 SiteInsightsProviderBudgetsService::COUNTER_SCOPE_SHARED => 'Call counters are shared by every pod (Redis).',
                 SiteInsightsProviderBudgetsService::COUNTER_SCOPE_PER_POD => 'Call counters are kept per pod (APCu): N pods may use up to N times a quota.',
-                default => 'Calls are not counted: neither the Redis group nor APCu works here.',
+                default => 'Calls are not counted: no cache can count in this process (no Redis group configured, APCu off); they are allowed.',
             },
             $counterScope
         );

@@ -23,6 +23,23 @@ use DDD\Infrastructure\Services\Service;
  */
 class SiteInsightsConfigService extends Service
 {
+    /** The setting naming the cache group of the budget counters (unset or empty: the automatic choice) */
+    public const string SETTING_COUNTER_CACHE_GROUP = 'SiteInsights.budgets.counterCacheGroup';
+
+    /**
+     * Reads `budgets.counterCacheGroup` key by key: the application's config (stage file first), else the module's
+     * default (`Config::getSetting()`; with a Core before 3.60.0, the key of the `budgets.php` that won).
+     *
+     * @return string|null the cache group the budget counters use, null for the automatic choice
+     */
+    public function getCounterCacheGroupSetting(): ?string
+    {
+        $settingValue = method_exists(Config::class, 'getSetting')
+            ? Config::getSetting(self::SETTING_COUNTER_CACHE_GROUP)
+            : ((array)(Config::get('SiteInsights.budgets') ?? []))['counterCacheGroup'] ?? null;
+        return is_string($settingValue) && trim($settingValue) !== '' ? trim($settingValue) : null;
+    }
+
     /**
      * @return SiteInsightsSiteEntries the configured site entries (`SiteInsights.sites.sites`), in config order
      * @throws InternalErrorException when an entry or a list in it has the wrong shape

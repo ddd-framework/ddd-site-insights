@@ -48,4 +48,9 @@ return [
     // rows of each top list of the overview, and of the list of a page or query detail
     'overviewListSize' => 25,
     'detailListSize' => 50,
+    // the cache group of the call counters (read key by key with Config::getSetting(): an application file that leaves
+    // the key out keeps this default). null: the first configured of the groups redisSentinel and redis (shared by
+    // every pod), else APCu (per pod). A group named here that is not configured is logged and skipped. Where no cache
+    // can count (APCu off on the console), calls are allowed uncounted and a warning is logged once per process.
+    'counterCacheGroup' => null,
 ];

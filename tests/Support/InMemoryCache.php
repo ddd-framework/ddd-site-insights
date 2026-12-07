@@ -38,9 +38,23 @@ class InMemoryCache extends Apc
         return $installedCaches;
     }
 
+    /** @var string[] Further groups installed with {@see installForCacheGroup()} */
+    protected static array $furtherInstalledCacheGroups = [];
+
+    /** Puts `$cache` in place of the cache group `$cacheGroup` until {@see uninstall()} */
+    public static function installForCacheGroup(string $cacheGroup, Cache $cache): void
+    {
+        static::$instances[$cacheGroup] = $cache;
+        static::$furtherInstalledCacheGroups[] = $cacheGroup;
+    }
+
     public static function uninstall(): void
     {
         unset(static::$instances[Cache::CACHE_GROUP_APC], static::$instances[Cache::CACHE_GROUP_REDIS_SENTINEL]);
+        foreach (static::$furtherInstalledCacheGroups as $furtherInstalledCacheGroup) {
+            unset(static::$instances[$furtherInstalledCacheGroup]);
+        }
+        static::$furtherInstalledCacheGroups = [];
     }
 
     public function get(string ...$keys): mixed

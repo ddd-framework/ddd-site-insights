@@ -31,6 +31,9 @@ Files under `config/app/SiteInsights/` of the application replace the module's f
   scaled to the window). A site entry may override single thresholds with its own `opportunities` setting.
   The weak-click-rate rule judges a row against the other rows of its position bucket (never a baseline below
   `minBaselineClickRate`, 0.5 %) and ranks hits by missing clicks.
+  Call counters live in the cache group `budgets.counterCacheGroup` names, else `redisSentinel`, else `redis` (shared
+  by every pod), else APCu (per pod). Where no cache can count (APCu off on the console and in workers), calls are
+  allowed uncounted and a warning is logged once per process.
 
 ```php
 // config/app/SiteInsights/credentials.php

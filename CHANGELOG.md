@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Budget counters on hosts without the `redisSentinel` cache group: they fell back to APCu, which is off in console
+  runs and Messenger workers (`apc.enable_cli=0`), so workers counted nothing and web pods counted per pod. The group is
+  now chosen in this order: the new setting `budgets.counterCacheGroup` (read with `Config::getSetting()`; default
+  null), `redisSentinel` when configured, `redis` when configured, else APCu. A group counts as configured when Core's
+  `Cache::getCacheConfig()` is not empty. A setting that names a group without configuration is logged and skipped.
+- Where no cache can count (APCu off, or a backend whose counters throw), calls are allowed uncounted as before, but
+  no longer silently: a warning goes to the issues log once per process, counters already incremented in that step are
+  given back, and `check-access` reports `notCounted` also for a backend that refuses counters. Allowed rather than
+  refused because the budgets are the module's own share of Google's quota, Google still answers `quotaExceeded`, and
+  `callsPerOperation` caps every operation without a cache.
+- Hosts: to count console runs and workers across pods, configure `redisSentinel` or `redis`, or name a configured
+  group in `config/app/SiteInsights/budgets.php` (`'counterCacheGroup' => 'redis'`). No change is needed otherwise.
+
 ## 0.1.0
 
 - First regular release: Composer and npm `@mgamadeus/ddd-site-insights` in lockstep, npm dist-tag `latest`; content as
