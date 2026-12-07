@@ -1,9 +1,9 @@
 ---
 name: ddd-module-site-insights-specialist
-description: "Search Console data with ddd-site-insights: live reads through ddd-argus, cached, coverage in every answer. Covers install, config/app/SiteInsights (sites, credentials, page groups, cache, budgets, opportunity thresholds per site), search performance (overview, lists with comparison counterparts, page groups, details, export), indexing (sitemap states, URL inspection as POST: it counts against the daily quota), opportunities (striking distance, weak click rate per position bucket with all-device fallback, several pages per query, rising and declining), commands app:site-insights:sites, check-access, overview, queries, pages, countries, devices, page-groups, page, query, export, sitemaps, inspect, opportunities (--format=json or toon), npm factory createSiteInsightsApi, reading rules (Pacific Time days, notObserved, byPage, thinBaseline). Use when wiring site insights into an app, reading search, indexing or opportunity data as an agent, or on keyUnreadable, tokenRefused, notUserOfProperty, budgetRefused."
+description: "Search Console data with ddd-site-insights: live reads through ddd-argus, cached, coverage in every answer. Covers install, config/app/SiteInsights (sites, credentials, page groups, cache, budgets, counter cache group, opportunity thresholds per site), search performance (overview, lists with comparison, page groups, details, export), indexing (sitemap states, URL inspection as POST, counted per day), opportunities (striking distance, weak click rate per position bucket, several pages per query, rising and declining), commands app:site-insights:sites, check-access, overview, queries, pages, countries, devices, page-groups, page, query, export, sitemaps, inspect, opportunities (--format=json|toon), npm factory createSiteInsightsApi, reading rules (Pacific Time days, notObserved, byPage, thinBaseline). Use when wiring site insights into an app, reading search, indexing or opportunity data as an agent, on keyUnreadable, tokenRefused, notUserOfProperty, budgetRefused, or budgets notCounted in workers."
 metadata:
   author: mgamadeus
-  version: "0.1.0-rc.9"
+  version: "0.1.1"
   module: mgamadeus/ddd-site-insights
 ---
 
@@ -319,6 +319,10 @@ incomplete: the batch is asked again part by part), `outsideRetention`.
 A group counts as configured when Core's `Cache::getCacheConfig($group)` is not empty (`Common.Cache.groups.<group>`
 or the `CACHE_<GROUP>_*` variables); `Cache::instance()` alone cannot tell, it gives an unconfigured group APCu.
 Configure a shared group before production; Argus's `CACHELEVEL_DB` entries use the `redisSentinel` group.
+"Configured" says nothing about the backend: a chosen group whose `cacheType` is missing or `apc` runs on APCu and
+reports `perPod`; a `chain` group counts in its first APCu or Redis tier, and `check-access` reports it `shared` even
+when that tier is APCu. A configured Redis group that cannot be reached is tried again on every call (no circuit
+breaker): its calls are allowed uncounted, each after the connection attempt.
 
 **Where no cache can count** — the choice is APCu and APCu is off (`apc.enable_cli=0`: console commands and Messenger
 workers), or the backend refuses counters (an exception from `increment()`, e.g. `BadMethodCallException` of a

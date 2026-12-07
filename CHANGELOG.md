@@ -1,12 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 ### Fixed
 - Budget counters on hosts without the `redisSentinel` cache group: they fell back to APCu, which is off in console
   runs and Messenger workers (`apc.enable_cli=0`), so workers counted nothing and web pods counted per pod. The group is
-  now chosen in this order: the new setting `budgets.counterCacheGroup` (read with `Config::getSetting()`; default
-  null), `redisSentinel` when configured, `redis` when configured, else APCu. A group counts as configured when Core's
+  now chosen in this order: the new setting `budgets.counterCacheGroup` (read with `Config::getSetting()` where Core
+  has it, from 3.60.0; with an older Core from the `budgets.php` that won; default null), `redisSentinel` when
+  configured, `redis` when configured, else APCu. A group counts as configured when Core's
   `Cache::getCacheConfig()` is not empty. A setting that names a group without configuration is logged and skipped.
 - Where no cache can count (APCu off, or a backend whose counters throw), calls are allowed uncounted as before, but
   no longer silently: a warning goes to the issues log once per process, counters already incremented in that step are

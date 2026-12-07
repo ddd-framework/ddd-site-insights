@@ -58,6 +58,25 @@ class SiteInsightsProviderBudgetsServiceTest extends SiteInsightsTestCase
         $this->budgetsService->reserve($this->getSite(), SiteInsightsProviderBudgetsService::QUOTA_INSPECTION, 298);
     }
 
+    public function testARefusalByTheMinuteCounterGivesBackTheDayCounterRaisedInTheSameStep(): void
+    {
+        $this->budgetsService->reserve($this->getSite(), SiteInsightsProviderBudgetsService::QUOTA_INSPECTION, 3);
+        $propertyHash = sha1(TestConfig::PROPERTY);
+        $dayCounterKey = 'siteInsights.budget.inspection.' . $propertyHash . '.20261116';
+        $minuteCounterKey = 'siteInsights.budget.inspectionPerMinute.' . $propertyHash . '.202611162000';
+
+        try {
+            // the day's share (1,000) has room, the minute's share (300) has not
+            $this->budgetsService->reserve($this->getSite(), SiteInsightsProviderBudgetsService::QUOTA_INSPECTION, 298);
+            self::fail('the minute counter refuses');
+        } catch (SiteInsightsBudgetExceededException $siteInsightsBudgetExceededException) {
+            self::assertStringContainsString('minute ending', $siteInsightsBudgetExceededException->getMessage());
+        }
+
+        self::assertSame(3, $this->getRedisCache()->countersByKey[$dayCounterKey]);
+        self::assertSame(3, $this->getRedisCache()->countersByKey[$minuteCounterKey]);
+    }
+
     public function testOperationBudgets(): void
     {
         $this->budgetsService->assertOperationBudget('checkAccess', 6);
