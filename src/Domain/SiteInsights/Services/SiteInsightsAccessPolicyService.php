@@ -46,7 +46,8 @@ class SiteInsightsAccessPolicyService extends Service
 
     /**
      * @return Account|null the account the console commands run as (default: the application's account for CLI
-     *         operations, `CLI_DEFAULT_ACCOUNT_ID_FOR_CLI_OPERATIONS`); it must pass {@see canView()} like any other
+     *         operations, the Core setting `Common.Cli.defaultAccountIdForCliOperations`); it must pass
+     *         {@see canView()} like any other
      */
     public function findAccountForCliOperations(): ?Account
     {

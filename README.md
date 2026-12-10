@@ -16,8 +16,8 @@ candidates with their evidence).
 composer require mgamadeus/ddd-site-insights
 ```
 
-The module registers itself through `extra.ddd-module`. Requirements: PHP 8.3+, `mgamadeus/ddd ^3.33.3`,
-`mgamadeus/ddd-argus ^1.5.1`.
+The module registers itself through `extra.ddd-module`. Requirements: PHP 8.3+, `mgamadeus/ddd` 3.40 or
+4.x, `mgamadeus/ddd-argus` 1.7 or 2.x.
 
 ## Configure
 

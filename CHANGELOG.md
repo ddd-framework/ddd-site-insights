@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Core 4.0 and Argus 2.0 accepted:** the module runs on `mgamadeus/ddd` 3.40 or 4.x and `mgamadeus/ddd-argus` 1.7 or
+  2.x. It reads no env variable of its own: the env variable of a credentials entry is named by the application
+  (`credentials.php` › `entries.<name>.envName`). Nothing changes for an application; the CLI account is Core's
+  setting `Common.Cli.defaultAccountIdForCliOperations` from Core 4.0 on.
+
 ## 0.1.1
 
 ### Fixed

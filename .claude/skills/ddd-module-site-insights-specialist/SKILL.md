@@ -39,7 +39,7 @@ Google Search Console in the admin and for agents: a live reader with honest cov
 composer require mgamadeus/ddd-site-insights
 ```
 
-The module registers itself (`extra.ddd-module`). Requires `mgamadeus/ddd ^3.33.3`, `mgamadeus/ddd-argus ^1.5.1`.
+The module registers itself (`extra.ddd-module`). Requires `mgamadeus/ddd` 3.40 or 4.x, `mgamadeus/ddd-argus` 1.7 or 2.x.
 Link this skill into the application's `.claude/skills/` like the other module skills.
 
 ## Configuration (`config/app/SiteInsights/`, an application file replaces the module file as a whole)
@@ -80,7 +80,7 @@ Invalid site entries fail loudly (`InternalErrorException` naming site and probl
 ## Console for agents
 
 All commands run as the account `SiteInsightsAccessPolicyService::findAccountForCliOperations()` names (default:
-`CLI_DEFAULT_ACCOUNT_ID_FOR_CLI_OPERATIONS`) and ask the access policy; the account must pass it. `--format=json` prints
+the Core setting `Common.Cli.defaultAccountIdForCliOperations`) and ask the access policy; the account must pass it. `--format=json` prints
 exactly the payload of the matching endpoint under the same property name (`--pretty` indents); `toon` puts the row
 sets into TOON and keeps window and coverage as JSON. Diagnostics go to stderr. Exit codes: 0 success, 1 operational
 failure (forbidden, provider, budget, configuration, or a part of the answer carries `error` — the payload is printed
