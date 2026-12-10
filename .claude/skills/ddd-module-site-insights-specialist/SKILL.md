@@ -3,7 +3,7 @@ name: ddd-module-site-insights-specialist
 description: "Search Console data with ddd-site-insights: live reads through ddd-argus, cached, coverage in every answer. Covers install, config/app/SiteInsights (sites, credentials, page groups, cache, budgets, counter cache group, opportunity thresholds per site), search performance (overview, lists with comparison, page groups, details, export), indexing (sitemap states, URL inspection as POST, counted per day), opportunities (striking distance, weak click rate per position bucket, several pages per query, rising and declining), commands app:site-insights:sites, check-access, overview, queries, pages, countries, devices, page-groups, page, query, export, sitemaps, inspect, opportunities (--format=json|toon), npm factory createSiteInsightsApi, reading rules (Pacific Time days, notObserved, byPage, thinBaseline). Use when wiring site insights into an app, reading search, indexing or opportunity data as an agent, on keyUnreadable, tokenRefused, notUserOfProperty, budgetRefused, or budgets notCounted in workers."
 metadata:
   author: mgamadeus
-  version: "0.1.1"
+  version: "0.1.2"
   module: mgamadeus/ddd-site-insights
 ---
 
